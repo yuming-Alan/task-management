@@ -1,0 +1,514 @@
+任務管理平台需求規格文件（Task Management Platform Specification）
+1. 專案目的
+
+開發一套企業內部使用的「任務管理平台（Task Management Platform）」。
+
+系統需提供：
+
+任務建立
+任務修改
+任務刪除
+任務查詢
+權限管理
+Excel 匯入/匯出
+行事曆檢視
+圓餅圖統計
+MSSQL 資料儲存
+JWT 登入驗證
+IIS 部署
+多使用者使用
+
+架構採：
+
+Frontend:
+HTML + CSS + JavaScript
+
+Backend:
+Python Flask API
+
+Database:
+MSSQL
+
+Web Server:
+IIS
+2. 系統架構
+Browser
+↓
+IIS Website (80 Port)
+↓
+HTML / CSS / JavaScript
+↓ Fetch API
+Flask API (5000 Port)
+↓
+MSSQL Server
+3. Server 環境
+Web Server
+IIS
+Python
+Python 3.11+
+Flask
+Flask API
+MSSQL
+Host: 172.25.30.172
+Database: MSI
+User: MSI
+Password: MSI
+Driver: ODBC Driver 17 for SQL Server
+4. 專案資料夾結構
+C:\Task\
+│
+├── app.py
+├── requirements.txt
+├── config.py
+│
+├── templates\
+│   ├── login.html
+│   └── task.html
+│
+├── static\
+│   ├── css\
+│   │   └── task.css
+│   │
+│   ├── js\
+│   │   ├── login.js
+│   │   └── task.js
+│   │
+│   └── libs\
+│
+├── uploads\
+├── exports\
+└── logs\
+5. MSSQL 資料表
+5.1 使用者表
+
+資料表：
+
+dbo.MSI_1
+
+欄位：
+
+欄位	型態	用途
+Username	NVARCHAR	帳號
+Password	NVARCHAR	bcrypt hash 密碼
+Role	NVARCHAR	權限
+5.2 任務表
+
+資料表：
+
+dbo.MSI_2
+
+既有欄位：
+
+欄位	用途
+ID	PK
+Factory	廠別
+Team	組別
+TaskItem	任務項目
+Owner	Owner
+StartDate	開始日期
+DueDate	完成日期
+Progress	進度
+5.3 MSI_2 必須新增欄位
+ALTER TABLE dbo.MSI_2
+ADD UpdateTime DATETIME DEFAULT GETDATE()
+
+ALTER TABLE dbo.MSI_2
+ADD EditLock BIT DEFAULT 0
+
+ALTER TABLE dbo.MSI_2
+ADD LockUser NVARCHAR(50)
+
+ALTER TABLE dbo.MSI_2
+ADD LockTime DATETIME
+5.4 操作 Log 表
+CREATE TABLE dbo.TaskLog (
+
+    ID INT IDENTITY(1,1) PRIMARY KEY,
+
+    Username NVARCHAR(50),
+
+    ActionType NVARCHAR(50),
+
+    TaskID INT,
+
+    ActionTime DATETIME DEFAULT GETDATE(),
+
+    IPAddress NVARCHAR(100)
+)
+6. JWT Authentication
+
+系統需使用：
+
+JWT Authentication
+
+登入成功後：
+
+Flask API 產生 JWT Token
+前端 localStorage 儲存 Token
+所有 API Request 必須帶：
+Authorization: Bearer TOKEN
+7. 使用者權限
+7.1 Admin
+
+完整權限：
+
+新增
+修改
+刪除
+匯入 Excel
+匯出 Excel
+查看所有資料
+Dashboard
+Calendar
+圓餅圖
+查看 Log
+7.2 FSI
+
+可：
+
+新增
+修改
+刪除
+匯出
+Dashboard
+Calendar
+
+不可：
+
+使用者管理
+7.3 User
+
+只能：
+
+查看
+篩選
+排序
+Dashboard 檢視
+
+不可：
+
+新增
+修改
+刪除
+匯入
+匯出
+8. 任務欄位
+
+前端固定欄位：
+
+欄位
+廠別
+組別
+任務項目
+Owner
+開始日期
+完成日期
+Progress
+燈號
+9. Progress 下拉選單
+
+固定：
+
+On Track
+Under Control
+Finish
+Overdue
+10. 燈號邏輯
+
+燈號不存資料庫。
+
+由前端 JavaScript 動態計算。
+
+綠燈
+
+條件：
+
+1.
+today < dueDate - 30 days
+AND
+Progress != Finish
+
+OR
+
+2.
+Progress == Finish
+黃燈
+
+條件：
+
+today >= dueDate - 30 days
+AND
+today <= dueDate
+AND
+Progress != Finish
+紅燈
+
+條件：
+
+today > dueDate
+AND
+Progress != Finish
+11. 前端需求
+11.1 login.html
+
+功能：
+
+Username
+Password
+Login Button
+
+登入成功：
+
+跳轉 task.html
+11.2 task.html
+
+功能：
+
+Task Table
+CRUD
+Pagination
+Filter
+Sorting
+Loading
+Toast
+Dashboard
+Calendar
+Chart
+11.3 Table 功能
+
+欄位需支援：
+
+排序
+篩選
+分頁
+11.4 分頁
+
+每頁：
+
+20筆
+11.5 編輯方式
+
+使用：
+
+Bootstrap Modal
+11.6 日期選擇
+
+使用：
+
+<input type="date">
+11.7 Loading
+
+API 呼叫時：
+
+顯示 Loading Overlay。
+
+11.8 Toast
+
+顯示：
+
+成功訊息
+錯誤訊息
+權限錯誤
+12. Flask API
+12.1 Login API
+POST /login
+12.2 Get Tasks
+GET /tasks?page=1
+
+JWT Required。
+
+12.3 Add Task
+POST /tasks
+
+JWT Required。
+
+Role：
+
+Admin / FSI
+12.4 Update Task
+PUT /tasks/{id}
+
+JWT Required。
+
+12.5 Delete Task
+DELETE /tasks/{id}
+
+JWT Required。
+
+12.6 DB Status API
+GET /dbstatus
+
+回傳：
+
+{
+  "status":"success"
+}
+13. EditLock 機制
+
+不允許多人同時編輯。
+
+Lock 流程
+A 使用者按 Edit
+
+API：
+
+POST /lock_task/{id}
+
+資料表：
+
+EditLock = 1
+LockUser = A
+B 使用者再按 Edit
+
+回傳：
+
+{
+  "msg":"Task is editing by A"
+}
+Save 完成後
+
+解除：
+
+EditLock = 0
+14. Excel 功能
+14.1 Import Excel
+
+功能：
+
+上傳 Excel
+預覽
+驗證格式
+寫入 MSSQL
+
+使用：
+
+SheetJS + pandas
+14.2 Export Excel
+
+功能：
+
+匯出目前最新資料
+下載 Excel
+15. Dashboard
+15.1 FullCalendar
+
+需顯示：
+
+月檢視
+年檢視
+任務名稱
+Progress
+紅黃綠燈
+
+使用：
+
+FullCalendar
+15.2 圓餅圖
+
+使用：
+
+Chart.js
+
+統計：
+
+紅燈數量
+黃燈數量
+綠燈數量
+16. 操作 Log
+
+所有：
+
+新增
+修改
+刪除
+
+需寫入：
+
+dbo.TaskLog
+
+紀錄：
+
+Username
+ActionType
+TaskID
+ActionTime
+IP
+17. IIS 部署需求
+IIS
+
+只負責：
+
+HTML
+CSS
+JS
+Flask API
+
+獨立：
+
+5000 Port
+Flask 啟動
+app.run(
+    host="0.0.0.0",
+    port=5000
+)
+前端 API URL
+const API_URL =
+"http://SERVER_IP:5000"
+Firewall
+
+需開放：
+
+TCP 5000
+18. Python 套件
+
+requirements.txt：
+
+flask
+flask-cors
+flask-jwt-extended
+pyodbc
+pandas
+openpyxl
+bcrypt
+19. UI 風格
+
+需採：
+
+Dark Theme 戰情室風格
+
+包含：
+
+Dark Table
+Loading Overlay
+Status Light
+Toast
+Responsive UI
+20. 開發需求
+
+需生成：
+
+完整 Flask API
+完整 HTML
+完整 JS
+完整 CSS
+JWT
+MSSQL CRUD
+Dashboard
+Calendar
+Chart.js
+Excel Import/Export
+EditLock
+IIS Deployment Structure
+
+並確保：
+
+API 一致性
+JWT 安全性
+多檔案一致性
+Role Control
+Pagination
+Error Handling
+Toast Message
+Loading Animation
+
+https://claude.ai/share/68aa3a33-f197-412f-839b-f1f17d2f1650

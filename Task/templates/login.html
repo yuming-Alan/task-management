@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Task Management Platform – Login</title>
+
+  <!-- Bootstrap 5 -->
+  <link rel="stylesheet"
+        href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" />
+  <!-- Bootstrap Icons -->
+  <link rel="stylesheet"
+        href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" />
+
+  <style>
+    /* ═══════════════════════════════════════════
+       全域 – Dark Theme
+    ═══════════════════════════════════════════ */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg-base      : #0a0e1a;
+      --bg-card      : #111827;
+      --bg-input     : #1a2236;
+      --border-color : #1e3a5f;
+      --accent       : #00d4ff;
+      --accent-glow  : rgba(0, 212, 255, 0.25);
+      --accent-hover : #00b8d9;
+      --text-primary : #e2e8f0;
+      --text-muted   : #64748b;
+      --danger       : #ef4444;
+      --success      : #22c55e;
+      --font-mono    : 'Courier New', monospace;
+    }
+
+    html, body {
+      height: 100%;
+      background: var(--bg-base);
+      color: var(--text-primary);
+      font-family: 'Segoe UI', sans-serif;
+      overflow: hidden;
+    }
+
+    /* ── 動態網格背景 ── */
+    body::before {
+      content: '';
+      position: fixed; inset: 0;
+      background-image:
+        linear-gradient(rgba(0,212,255,.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0,212,255,.04) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ── 掃描線動畫 ── */
+    body::after {
+      content: '';
+      position: fixed; inset: 0;
+      background: repeating-linear-gradient(
+        0deg,
+        transparent,
+        transparent 2px,
+        rgba(0,0,0,.08) 2px,
+        rgba(0,0,0,.08) 4px
+      );
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ═══════════════════════════════════════════
+       頁面佈局
+    ═══════════════════════════════════════════ */
+    .login-wrapper {
+      position: relative; z-index: 1;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+    }
+
+    /* ── 左側 Brand Panel ── */
+    .brand-panel {
+      flex: 1;
+      max-width: 480px;
+      padding: 2rem 3rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 1.5rem;
+    }
+
+    .brand-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: .5rem;
+      background: rgba(0,212,255,.08);
+      border: 1px solid var(--border-color);
+      border-radius: 999px;
+      padding: .35rem .9rem;
+      font-size: .72rem;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      color: var(--accent);
+      width: fit-content;
+    }
+
+    .brand-title {
+      font-size: 2.2rem;
+      font-weight: 800;
+      line-height: 1.15;
+      color: var(--text-primary);
+      letter-spacing: -.01em;
+    }
+
+    .brand-title span {
+      color: var(--accent);
+      text-shadow: 0 0 20px var(--accent-glow);
+    }
+
+    .brand-desc {
+      color: var(--text-muted);
+      font-size: .9rem;
+      line-height: 1.7;
+    }
+
+    .stat-row {
+      display: flex;
+      gap: 1.5rem;
+      margin-top: .5rem;
+    }
+
+    .stat-item {
+      display: flex;
+      flex-direction: column;
+      gap: .15rem;
+    }
+
+    .stat-value {
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: var(--accent);
+      font-family: var(--font-mono);
+    }
+
+    .stat-label {
+      font-size: .72rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: .08em;
+    }
+
+    /* ── Divider ── */
+    .v-divider {
+      width: 1px;
+      height: 300px;
+      background: linear-gradient(
+        to bottom,
+        transparent,
+        var(--border-color) 30%,
+        var(--border-color) 70%,
+        transparent
+      );
+      margin: 0 2rem;
+      flex-shrink: 0;
+      align-self: center;
+    }
+
+    /* ── Login Card ── */
+    .login-card {
+      width: 380px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      padding: 2.5rem 2rem;
+      box-shadow:
+        0 0 40px rgba(0,212,255,.06),
+        0 20px 60px rgba(0,0,0,.5);
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* 頂部光條 */
+    .login-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--accent), transparent);
+      animation: scan-h 3s ease-in-out infinite;
+    }
+
+    @keyframes scan-h {
+      0%   { opacity: .3; }
+      50%  { opacity: 1; }
+      100% { opacity: .3; }
+    }
+
+    .card-header-section {
+      text-align: center;
+      margin-bottom: 2rem;
+    }
+
+    .card-icon {
+      width: 56px; height: 56px;
+      background: rgba(0,212,255,.1);
+      border: 1px solid var(--border-color);
+      border-radius: 14px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.6rem;
+      color: var(--accent);
+      margin-bottom: 1rem;
+      box-shadow: 0 0 20px var(--accent-glow);
+    }
+
+    .card-title {
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .card-subtitle {
+      font-size: .8rem;
+      color: var(--text-muted);
+      margin-top: .25rem;
+    }
+
+    /* ── Form ── */
+    .form-group {
+      margin-bottom: 1.25rem;
+    }
+
+    .form-label-custom {
+      display: block;
+      font-size: .75rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: .1em;
+      margin-bottom: .5rem;
+    }
+
+    .input-wrap {
+      position: relative;
+    }
+
+    .input-icon {
+      position: absolute;
+      left: .85rem;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-muted);
+      font-size: 1rem;
+      pointer-events: none;
+      transition: color .2s;
+    }
+
+    .form-input {
+      width: 100%;
+      background: var(--bg-input);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: .7rem .85rem .7rem 2.5rem;
+      color: var(--text-primary);
+      font-size: .9rem;
+      outline: none;
+      transition: border-color .2s, box-shadow .2s;
+    }
+
+    .form-input::placeholder { color: var(--text-muted); }
+
+    .form-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-glow);
+    }
+
+    .form-input:focus + .input-icon,
+    .input-wrap:focus-within .input-icon {
+      color: var(--accent);
+    }
+
+    /* Eye toggle */
+    .eye-toggle {
+      position: absolute;
+      right: .85rem;
+      top: 50%;
+      transform: translateY(-50%);
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 1rem;
+      padding: 0;
+      transition: color .2s;
+    }
+    .eye-toggle:hover { color: var(--accent); }
+
+    /* ── Login Button ── */
+    .btn-login {
+      width: 100%;
+      padding: .8rem;
+      border: none;
+      border-radius: 8px;
+      background: linear-gradient(135deg, var(--accent), #0088aa);
+      color: #000;
+      font-size: .95rem;
+      font-weight: 700;
+      letter-spacing: .04em;
+      cursor: pointer;
+      transition: opacity .2s, transform .1s, box-shadow .2s;
+      position: relative;
+      overflow: hidden;
+      margin-top: .5rem;
+    }
+
+    .btn-login::after {
+      content: '';
+      position: absolute; inset: 0;
+      background: linear-gradient(135deg, rgba(255,255,255,.2), transparent);
+    }
+
+    .btn-login:hover:not(:disabled) {
+      opacity: .9;
+      box-shadow: 0 0 20px var(--accent-glow);
+      transform: translateY(-1px);
+    }
+
+    .btn-login:active:not(:disabled) { transform: translateY(0); }
+
+    .btn-login:disabled {
+      opacity: .6;
+      cursor: not-allowed;
+    }
+
+    /* ── Error Alert ── */
+    .alert-error {
+      background: rgba(239,68,68,.1);
+      border: 1px solid rgba(239,68,68,.3);
+      border-radius: 8px;
+      padding: .65rem .9rem;
+      font-size: .83rem;
+      color: #fca5a5;
+      display: flex;
+      align-items: center;
+      gap: .5rem;
+      margin-top: 1rem;
+      display: none;
+    }
+
+    /* ── Status Indicator ── */
+    .status-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: .5rem;
+      margin-top: 1.5rem;
+      font-size: .75rem;
+      color: var(--text-muted);
+    }
+
+    .status-dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    .status-dot.online  { background: var(--success); box-shadow: 0 0 6px var(--success); animation: blink 2s infinite; }
+    .status-dot.offline { background: var(--danger); }
+
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50%       { opacity: .4; }
+    }
+
+    /* ── Spinner ── */
+    .spinner {
+      display: inline-block;
+      width: 16px; height: 16px;
+      border: 2px solid rgba(0,0,0,.3);
+      border-top-color: #000;
+      border-radius: 50%;
+      animation: spin .6s linear infinite;
+      vertical-align: middle;
+      margin-right: .4rem;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Responsive ── */
+    @media (max-width: 768px) {
+      .brand-panel, .v-divider { display: none; }
+      .login-card { width: 100%; max-width: 380px; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="login-wrapper">
+
+  <!-- ── Brand Panel ── -->
+  <div class="brand-panel">
+    <div class="brand-badge">
+      <i class="bi bi-shield-check"></i>
+      Enterprise System
+    </div>
+
+    <div class="brand-title">
+      Task<br><span>Management</span><br>Platform
+    </div>
+
+    <div class="brand-desc">
+      企業內部任務追蹤與管理系統。<br>
+      即時狀態監控、多角色權限管理、<br>
+      Excel 匯入/匯出、行事曆視圖。
+    </div>
+
+    <div class="stat-row">
+      <div class="stat-item">
+        <span class="stat-value" id="stat-roles">3</span>
+        <span class="stat-label">角色層級</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-value" id="stat-features">12+</span>
+        <span class="stat-label">功能模組</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-value" id="stat-time" style="font-size:1rem">--:--:--</span>
+        <span class="stat-label">系統時間</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Divider ── -->
+  <div class="v-divider"></div>
+
+  <!-- ── Login Card ── -->
+  <div class="login-card">
+
+    <div class="card-header-section">
+      <div class="card-icon"><i class="bi bi-cpu"></i></div>
+      <div class="card-title">系統登入</div>
+      <div class="card-subtitle">請輸入您的帳號與密碼</div>
+    </div>
+
+    <!-- Username -->
+    <div class="form-group">
+      <label class="form-label-custom" for="username">Username</label>
+      <div class="input-wrap">
+        <input id="username" class="form-input" type="text"
+               placeholder="請輸入帳號"
+               autocomplete="username"
+               onkeydown="handleEnter(event)" />
+        <i class="bi bi-person input-icon"></i>
+      </div>
+    </div>
+
+    <!-- Password -->
+    <div class="form-group">
+      <label class="form-label-custom" for="password">Password</label>
+      <div class="input-wrap">
+        <input id="password" class="form-input" type="password"
+               placeholder="請輸入密碼"
+               autocomplete="current-password"
+               onkeydown="handleEnter(event)" />
+        <i class="bi bi-lock input-icon"></i>
+        <button class="eye-toggle" type="button" onclick="togglePw()" id="eyeBtn">
+          <i class="bi bi-eye" id="eyeIcon"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Error -->
+    <div class="alert-error" id="errorBox">
+      <i class="bi bi-exclamation-triangle-fill"></i>
+      <span id="errorMsg">帳號或密碼錯誤</span>
+    </div>
+
+    <!-- Login Button -->
+    <button class="btn-login" id="loginBtn" onclick="doLogin()">
+      <i class="bi bi-box-arrow-in-right me-1"></i> 登　入
+    </button>
+
+    <!-- DB Status -->
+    <div class="status-row">
+      <div class="status-dot" id="dbDot"></div>
+      <span id="dbStatus">檢查資料庫連線中…</span>
+    </div>
+
+  </div>
+  <!-- /login-card -->
+
+</div>
+
+<script>
+// ═══════════════════════════════════════════
+//  設定
+// ═══════════════════════════════════════════
+const API_URL = "http://{{ request.host.split(':')[0] }}:5000";
+// 若前後端同 host 也可直接用相對路徑；
+// 生產環境請將 API_URL 改為實際 Server IP
+
+// ═══════════════════════════════════════════
+//  時鐘
+// ═══════════════════════════════════════════
+function updateClock() {
+  const now = new Date();
+  const hms = now.toTimeString().slice(0, 8);
+  const el  = document.getElementById('stat-time');
+  if (el) el.textContent = hms;
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+// ═══════════════════════════════════════════
+//  DB 狀態檢查
+// ═══════════════════════════════════════════
+async function checkDB() {
+  try {
+    const res  = await fetch(`${API_URL}/dbstatus`);
+    const data = await res.json();
+    const dot  = document.getElementById('dbDot');
+    const txt  = document.getElementById('dbStatus');
+    if (data.status === 'success') {
+      dot.className = 'status-dot online';
+      txt.textContent = '資料庫連線正常';
+    } else {
+      throw new Error();
+    }
+  } catch {
+    document.getElementById('dbDot').className = 'status-dot offline';
+    document.getElementById('dbStatus').textContent = '資料庫連線失敗';
+  }
+}
+checkDB();
+
+// ═══════════════════════════════════════════
+//  密碼顯示切換
+// ═══════════════════════════════════════════
+function togglePw() {
+  const pw   = document.getElementById('password');
+  const icon = document.getElementById('eyeIcon');
+  if (pw.type === 'password') {
+    pw.type = 'text';
+    icon.className = 'bi bi-eye-slash';
+  } else {
+    pw.type = 'password';
+    icon.className = 'bi bi-eye';
+  }
+}
+
+// ═══════════════════════════════════════════
+//  Enter 鍵觸發登入
+// ═══════════════════════════════════════════
+function handleEnter(e) {
+  if (e.key === 'Enter') doLogin();
+}
+
+// ═══════════════════════════════════════════
+//  錯誤訊息
+// ═══════════════════════════════════════════
+function showError(msg) {
+  const box = document.getElementById('errorBox');
+  document.getElementById('errorMsg').textContent = msg;
+  box.style.display = 'flex';
+}
+function hideError() {
+  document.getElementById('errorBox').style.display = 'none';
+}
+
+// ═══════════════════════════════════════════
+//  Login
+// ═══════════════════════════════════════════
+async function doLogin() {
+  hideError();
+  const username = document.getElementById('username').value.trim();
+  const password = document.getElementById('password').value;
+  const btn      = document.getElementById('loginBtn');
+
+  if (!username || !password) {
+    showError('請輸入帳號與密碼');
+    return;
+  }
+
+  // Loading state
+  btn.disabled   = true;
+  btn.innerHTML  = '<span class="spinner"></span> 驗證中…';
+
+  try {
+    const res  = await fetch(`${API_URL}/login`, {
+      method : 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body   : JSON.stringify({ username, password }),
+    });
+    const data = await res.json();
+
+    if (res.ok) {
+      // 儲存 Token & 使用者資訊
+      localStorage.setItem('token',    data.access_token);
+      localStorage.setItem('role',     data.role);
+      localStorage.setItem('username', data.username);
+      // 跳轉
+      window.location.href = '/task.html';
+    } else {
+      showError(data.msg || '登入失敗');
+    }
+  } catch (err) {
+    showError('無法連線至伺服器，請確認 API 服務');
+  } finally {
+    btn.disabled  = false;
+    btn.innerHTML = '<i class="bi bi-box-arrow-in-right me-1"></i> 登　入';
+  }
+}
+
+// ═══════════════════════════════════════════
+//  若已登入直接跳轉
+// ═══════════════════════════════════════════
+(function() {
+  const token = localStorage.getItem('token');
+  if (token) {
+    // 可選：自動跳轉回任務頁
+    // window.location.href = '/task';
+  }
+})();
+</script>
+
+</body>
+</html>
